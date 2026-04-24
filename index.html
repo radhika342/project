@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Clinic Queue System</title>
+</head>
+<body>
+
+<h2>Patient Registration</h2>
+<input id="name" placeholder="Enter your name" />
+<button onclick="addPatient()">Get Token</button>
+
+<h2>Current Queue</h2>
+<ul id="queue"></ul>
+
+<button onclick="nextPatient()">Next Patient</button>
+
+<!-- Firebase v8 (IMPORTANT: use this version) -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+
+<script>
+  // Your Firebase Config
+  const firebaseConfig = {
+    apiKey: "AIzaSyDCZD9Z6DYww_d43uxhfRlCZxne4U088m4",
+    authDomain: "clinic-queue-system-d6371.firebaseapp.com",
+    projectId: "clinic-queue-system-d6371",
+    storageBucket: "clinic-queue-system-d6371.firebasestorage.app",
+    messagingSenderId: "362367009056",
+    appId: "1:362367009056:web:8e158ce25ac4c70d0e9745"
+  };
+
+  // Initialize Firebase
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  // Add Patient
+  async function addPatient() {
+    const name = document.getElementById("name").value;
+
+    if (name === "") {
+      alert("Enter name");
+      return;
+    }
+
+    const snapshot = await db.collection("queue").get();
+    const token = snapshot.size + 1;
+
+    await db.collection("queue").add({
+      name: name,
+      token: token,
+      status: "waiting"
+    });
+
+    document.getElementById("name").value = "";
+  }
+
+  // Move Queue
+  function nextPatient() {
+    db.collection("queue")
+      .where("status", "==", "waiting")
+      .orderBy("token")
+      .limit(1)
+      .get()
+      .then(snapshot => {
+        snapshot.forEach(doc => {
+          db.collection("queue").doc(doc.id).update({
+            status: "done"
+          });
+        });
+      });
+  }
+
+  // Real-time Queue Display
+  db.collection("queue")
+    .orderBy("token")
+    .onSnapshot(snapshot => {
+      const list = document.getElementById("queue");
+      list.innerHTML = "";
+
+      snapshot.forEach(doc => {
+        const data = doc.data();
+        if (data.status === "waiting") {
+          const li = document.createElement("li");
+          li.innerText = "Token " + data.token + " - " + data.name;
+          list.appendChild(li);
+        }
+      });
+    });
+</script>
+
+</body>
+</html>
